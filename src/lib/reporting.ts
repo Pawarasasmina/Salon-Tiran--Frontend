@@ -1,0 +1,7 @@
+﻿export type ReportAppointment={id:string|number;date:string;time:string;customer:string;service:string;stylist:string;status:string;amount:number};
+const excluded=new Set(['Cancelled','Rejected','Expired']);
+export const countsAsBooked=(item:{status:string})=>!excluded.has(item.status);
+export function appointmentTotals(items:ReportAppointment[]){return {booked:items.filter(countsAsBooked).reduce((sum,item)=>sum+item.amount,0),completed:items.filter(item=>item.status==='Completed').reduce((sum,item)=>sum+item.amount,0),cancelled:items.filter(item=>item.status==='Cancelled').length}}
+export function recentBookingValues(items:ReportAppointment[],today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Colombo'}).format(new Date())){return Array.from({length:7},(_,index)=>{const day=new Date(`${today}T12:00:00Z`);day.setUTCDate(day.getUTCDate()-6+index);const date=day.toISOString().slice(0,10);return {date,d:day.toLocaleDateString('en-GB',{weekday:'short',timeZone:'UTC'}),v:items.filter(item=>item.date===date&&countsAsBooked(item)).reduce((sum,item)=>sum+item.amount,0)}})}
+export function csvCell(value:unknown){let text=String(value??'');if(/^[\s]*[=+@-]/.test(text))text="'"+text;return '"'+text.replace(/"/g,'""')+'"'}
+export function appointmentCsv(items:ReportAppointment[]){return '\uFEFF'+[['Date','Time','Customer','Service','Stylist','Status','Amount (LKR)'],...items.map(item=>[item.date,item.time,item.customer,item.service,item.stylist,item.status,item.amount])].map(row=>row.map(csvCell).join(',')).join('\r\n')}
