@@ -1,0 +1,9 @@
+﻿import {useState} from 'react';
+import {Phone} from 'lucide-react';
+import {apiUrl} from '../lib/api';
+type Profile={id:string;fullName:string;phone:string;email:string;address:string;createdAt:string};
+export default function CustomerPhonePrompt({saved}:{saved:(profile:Profile)=>void}){
+ const [phone,setPhone]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const submit=async(event:React.FormEvent)=>{event.preventDefault();if(!/^\+?[\d\s().-]+$/.test(phone.trim())||phone.replace(/\D/g,'').length<7){setError('Enter a valid phone number.');return}setBusy(true);setError('');try{const response=await fetch(apiUrl('/api/auth/me'),{method:'PATCH',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:phone.trim()})}),body=await response.json();if(!response.ok)throw new Error(body.error?.message??'Could not save your phone number.');saved(body.data)}catch(e){setError(e instanceof Error?e.message:'Please try again.')}finally{setBusy(false)}};
+ return <div className="account-page shell phone-onboarding"><section className="account-intro"><p className="eyebrow">ONE LAST DETAIL</p><h1>Add your<br/><i>phone number.</i></h1><p>We need a contact number to manage your appointments and contact you about booking updates.</p></section><section className="auth-card"><Phone aria-hidden="true"/><h2>Your contact number</h2><form onSubmit={submit}><label>Phone number<input autoFocus required type="tel" inputMode="tel" autoComplete="tel" minLength={7} maxLength={30} placeholder="077 123 4567 or +94 77 123 4567" value={phone} onChange={e=>setPhone(e.target.value)}/></label>{error&&<p className="security-error" role="alert">{error}</p>}<button className="button dark" disabled={busy}>{busy?'Saving...':'Save and continue'}</button></form></section></div>
+}
