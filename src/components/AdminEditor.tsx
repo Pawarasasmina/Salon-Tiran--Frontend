@@ -1,0 +1,7 @@
+﻿import {useEffect,useRef,type ReactNode} from 'react';
+import {X} from 'lucide-react';
+export default function AdminEditor({title,subtitle,busy,close,children}:{title:string;subtitle:string;busy:boolean;close:()=>void;children:ReactNode}){
+ const ref=useRef<HTMLDivElement>(null);
+ useEffect(()=>{const previous=document.body.style.overflow,focused=document.activeElement as HTMLElement|null;document.body.style.overflow='hidden';ref.current?.focus();return()=>{document.body.style.overflow=previous;focused?.focus()}},[]);
+ return <div className="editor-overlay" onMouseDown={event=>{if(event.target===event.currentTarget&&!busy)close()}} onKeyDown={event=>{if(event.key==='Escape'&&!busy)close();if(event.key==='Tab'){const items=ref.current?.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled)');if(!items?.length)return;const first=items[0],last=items[items.length-1];if(event.shiftKey&&(document.activeElement===first||document.activeElement===ref.current)){event.preventDefault();last.focus()}else if(!event.shiftKey&&(document.activeElement===last||document.activeElement===ref.current)){event.preventDefault();first.focus()}}}}><div ref={ref} tabIndex={-1} className="admin-editor" role="dialog" aria-modal="true" aria-label={title}><header><div><p className="eyebrow">{subtitle}</p><h2>{title}</h2></div><button type="button" aria-label="Close form" disabled={busy} onClick={close}><X/></button></header>{children}</div></div>
+}
