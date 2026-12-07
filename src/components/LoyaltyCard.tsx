@@ -1,0 +1,15 @@
+﻿import {useEffect,useState} from 'react';
+import {Gift,Star} from 'lucide-react';
+import {apiUrl} from '../lib/api';
+import {useLoyalty} from '../lib/loyalty';
+import {useBusiness} from '../lib/business';
+type Card={enabled:boolean;memberId:string;points:number;earnedPoints:number;visits:number;eligibleSpend:number;rewardsRedeemed:number;rewardPoints:number;rewardName:string;history:{id:string;kind:string;points:number;reason:string;createdAt:string}[]};
+export default function LoyaltyCard({name}:{name:string}){
+ const {status,revision}=useLoyalty(),{settings}=useBusiness(),[card,setCard]=useState<Card|null>(null),[error,setError]=useState(false);
+ useEffect(()=>{if(!status.enabled){setCard(null);return}let active=true;setError(false);fetch(apiUrl('/api/account/loyalty'),{credentials:'include',cache:'no-store'}).then(async response=>{if(!response.ok)throw new Error();return response.json()}).then(body=>{if(active)setCard(body.data.enabled?body.data:null)}).catch(()=>{if(active)setError(true)});return()=>{active=false}},[status.enabled,revision]);
+ if(!status.enabled)return null;
+ if(error)return <p className="loyalty-card-error">Your loyalty balance is temporarily unavailable. Your appointments are still accessible.</p>;
+ if(!card)return null;
+ const remaining=Math.max(0,card.rewardPoints-card.points),progress=Math.min(100,Math.max(0,card.points/card.rewardPoints*100));
+ return <section className="loyalty-member-section"><article className="loyalty-card"><div className="loyalty-card-heading"><span><Star aria-hidden="true"/> {settings.salonName}</span><small>LOYALTY MEMBER</small></div><h2>{name}</h2><p className="loyalty-member-id">{card.memberId}</p><div className="loyalty-card-values"><div><strong>{card.points.toLocaleString()}</strong><span>Available points</span></div><div><strong>{card.visits}</strong><span>Loyalty visits</span></div><div><strong>{card.rewardsRedeemed}</strong><span>Rewards used</span></div></div><div className="loyalty-reward-progress"><div><Gift aria-hidden="true"/><span>{card.rewardName}</span><strong>{card.rewardPoints} points</strong></div><progress max="100" value={progress} aria-label="Progress towards your loyalty reward"/><p>{remaining?`${remaining} more points to your next reward`:'Reward available! Ask the salon to redeem it.'}</p></div><small>Earn {status.pointsPerThousand} points per Rs.1,000 on eligible completed appointments, rounded down to whole points. Seasonal bonuses may add extra points.</small>{card.points<0&&<p className="loyalty-adjustment-note">Your balance includes an adjustment to a previous appointment. New earnings will reduce this balance.</p>}</article><div className="loyalty-recent"><h3>Recent points activity</h3>{card.history.length?card.history.slice(0,5).map(item=><div key={item.id}><span>{item.reason}<small>{new Date(item.createdAt).toLocaleDateString('en-GB',{timeZone:'Asia/Colombo'})}</small></span><strong className={item.points<0?'negative':''}>{item.points>0?'+':''}{item.points}</strong></div>):<p>Your points history will appear after your first eligible visit or bonus.</p>}</div></section>
+}
